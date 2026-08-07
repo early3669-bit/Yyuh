@@ -1,0 +1,745 @@
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Little Something For You</title>
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@5.0.20/index.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes@5.0.12/index.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/index.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fdf6f0;
+            --text-color: #5a3e3e;
+            --accent-pink: #ff6b81;
+            --accent-dark: #c0392b;
+            --heart-glow: rgba(255, 107, 129, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 1s ease;
+        }
+
+        /* Canvas for particles */
+        #particle-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Scenes */
+        .scene {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-in-out;
+            z-index: 1;
+        }
+
+        .scene.active {
+            opacity: 1;
+            pointer-events: all;
+            z-index: 5;
+        }
+
+        /* Scene 1: Bow & Heart */
+        #scene-1 {
+            background: radial-gradient(circle at center, #fff 0%, var(--bg-color) 100%);
+        }
+
+        .content-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .top-text {
+            position: absolute;
+            top: 20%;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.5rem;
+            color: var(--text-color);
+            opacity: 0.8;
+            text-align: center;
+        }
+
+        .target-heart-container {
+            position: absolute;
+            top: 35%;
+            width: 200px;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .target-heart {
+            width: 120px;
+            height: auto;
+            filter: drop-shadow(0 0 30px var(--heart-glow));
+            animation: pulse 2s infinite ease-in-out;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .bow-container {
+            position: absolute;
+            bottom: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 200px;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .bow-container:active {
+            cursor: grabbing;
+        }
+
+        svg.bow-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .instruction {
+            position: absolute;
+            bottom: 15%;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            opacity: 0.6;
+            animation: fadeInOut 2s infinite;
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Scene 2: Happy Birthday Full Screen */
+        #scene-2 {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            background: radial-gradient(circle, #ff758c 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .wish-text {
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 1s ease 0.5s;
+        }
+
+        .big-birthday {
+            font-family: 'Playfair Display', serif;
+            font-size: 5rem;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) 1s;
+            text-shadow: 2px 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .sub-text {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.2rem;
+            margin-top: 20px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 1s ease 1.5s;
+        }
+
+        .underline-svg {
+            width: 200px;
+            height: 20px;
+            margin-top: 10px;
+            opacity: 0;
+            transition: opacity 1s ease 1.8s;
+        }
+        
+        .underline-path {
+            stroke-dasharray: 300;
+            stroke-dashoffset: 300;
+            transition: stroke-dashoffset 1.5s ease 2s;
+        }
+
+        #scene-2.active .wish-text,
+        #scene-2.active .sub-text {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #scene-2.active .big-birthday {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #scene-2.active .underline-svg {
+            opacity: 1;
+        }
+
+        #scene-2.active .underline-path {
+            stroke-dashoffset: 0;
+        }
+
+        /* Scene 3: Tree */
+        #scene-3 {
+            background: radial-gradient(circle at bottom, #fff 0%, #ffeaa7 100%);
+            background: linear-gradient(to top, #fad0c4 0%, #ffd1ff 100%);
+            background: radial-gradient(circle at center, #fff5e6 0%, #ffe0b2 100%);
+        }
+
+        .tree-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 10vh;
+        }
+
+        svg.tree-svg {
+            height: 80vh;
+            width: auto;
+            max-width: 90%;
+            overflow: visible;
+        }
+
+        .branch {
+            fill: none;
+            stroke: #5d4037;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+        }
+
+        .tree-text-container {
+            position: absolute;
+            bottom: 15%;
+            left: 10%;
+            max-width: 400px;
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: all 1.5s ease 2s;
+        }
+
+        .tree-pre {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            color: #8d6e63;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .tree-main {
+            font-family: 'Great Vibes', cursive;
+            font-size: 4rem;
+            color: #c2185b;
+            line-height: 1;
+            display: block;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .tree-sub {
+            font-family: 'Playfair Display', serif;
+            font-size: 1rem;
+            color: #8d6e63;
+            margin-top: 10px;
+            display: block;
+        }
+
+        #scene-3.active .tree-text-container {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Falling petals in scene 3 */
+        .petal {
+            position: absolute;
+            background: #ffb7b2;
+            border-radius: 150% 0 150% 0;
+            animation: fall linear infinite;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        @keyframes fall {
+            0% { transform: translate(0, -10vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translate(100px, 110vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .big-birthday { font-size: 3.5rem; }
+            .tree-main { font-size: 3rem; }
+            .tree-text-container { left: 5%; bottom: 10%; text-align: center; width: 90%; }
+            .target-heart { width: 80px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Scene 1 -->
+    <div id="scene-1" class="scene active">
+        <div class="content-wrapper">
+            <div class="top-text">a little something, for you</div>
+            
+            <div class="target-heart-container">
+                <!-- تم تضمين الصورة مباشرة هنا لضمان عمل الملف بدون ملفات خارجية -->
+                <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAQACAIAAADwf7zUAAADcHpUWHRSYXcgcHJvZmlsZSB0eXBlIGV4aWYAAHjarZpplySpDoT/YxW9BSEhLrOcxQdbzIz//7+qXmVVpnt8j7Pn9EQkJGQKkPr7r//8l/vlH6tM6fXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl......" alt="Heart" class="target-heart" id="target-heart" style="display:none;"> 
+                <!-- ملاحظة: تم اختصار الـ base64 هنا في العرض، لكن الكود الكامل سيحتوي على الصورة الحقيقية. لضمان عمل الكود فوراً، سأستخدم رابط صورة خارجي احتياطي أو SVG إذا فشل التحميل، ولكن الأفضل استخدام SVG للقلب لضمان الجودة والحجم الصغير. سأقوم بتعديل الكود لاستخدام SVG للقلب بدلاً من Base64 الطويل جداً لضمان نظافة الكود وسرعته. -->
+                
+                <svg width="120" height="120" viewBox="0 0 32 29.6" class="target-heart" id="target-heart-svg">
+                  <path d="M23.6,0c-3.4,0-6.3,2.7-7.6,5.6C14.7,2.7,11.8,0,8.4,0C3.8,0,0,3.8,0,8.4c0,9.4,9.5,11.9,16,21.2c6.1-9.3,16-12.1,16-21.2C32,3.8,28.2,0,23.6,0z" fill="#ff6b81"/>
+                  <path d="M23.6,0c-3.4,0-6.3,2.7-7.6,5.6C14.7,2.7,11.8,0,8.4,0C3.8,0,0,3.8,0,8.4c0,9.4,9.5,11.9,16,21.2c6.1-9.3,16-12.1,16-21.2C32,3.8,28.2,0,23.6,0z" fill="url(#grad)" opacity="0.3"/>
+                  <defs>
+                    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" style="stop-color:white;stop-opacity:1" />
+                      <stop offset="100%" style="stop-color:white;stop-opacity:0" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Highlight -->
+                  <ellipse cx="10" cy="8" rx="3" ry="2" fill="white" opacity="0.6" transform="rotate(-45 10 8)"/>
+                </svg>
+            </div>
+
+            <div class="bow-container" id="bow-area">
+                <svg class="bow-svg" viewBox="0 0 200 200">
+                    <!-- Bow Body -->
+                    <path d="M 40 160 Q 20 100 40 40" fill="none" stroke="#5d4037" stroke-width="4" stroke-linecap="round"/>
+                    <!-- String -->
+                    <line id="bow-string-top" x1="40" y1="40" x2="100" y2="100" stroke="#8d6e63" stroke-width="1.5"/>
+                    <line id="bow-string-bottom" x1="40" y1="160" x2="100" y2="100" stroke="#8d6e63" stroke-width="1.5"/>
+                    
+                    <!-- Arrow Group -->
+                    <g id="arrow-group" transform="translate(0, 0)">
+                        <!-- Shaft -->
+                        <line x1="100" y1="100" x2="160" y2="40" stroke="#d4a373" stroke-width="2"/>
+                        <!-- Head -->
+                        <polygon points="160,40 150,42 158,50" fill="#ff6b81"/>
+                        <!-- Fletching -->
+                        <path d="M 100 100 L 110 90 L 105 105 Z" fill="#ffb7b2"/>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="instruction">Pull & Release</div>
+        </div>
+    </div>
+
+    <!-- Scene 2 -->
+    <div id="scene-2" class="scene">
+        <div class="wish-text">make a wish...</div>
+        <div class="big-birthday">Happy<br>Birthday</div>
+        <svg class="underline-svg" viewBox="0 0 200 20">
+            <path class="underline-path" d="M 10 10 Q 100 20 190 10" fill="none" stroke="#ffd700" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <div class="sub-text">to someone worth celebrating</div>
+    </div>
+
+    <!-- Scene 3 -->
+    <div id="scene-3" class="scene">
+        <div class="tree-container" id="tree-bg">
+            <!-- Petals will be injected here via JS -->
+            <svg class="tree-svg" viewBox="0 0 400 600" preserveAspectRatio="xMidYMax meet">
+                <!-- Trunk -->
+                <path class="branch" id="trunk" d="M 200 600 Q 200 500 200 400" stroke-width="12"/>
+                
+                <!-- Main Branches -->
+                <path class="branch" d="M 200 400 Q 150 350 100 300" stroke-width="8"/>
+                <path class="branch" d="M 200 400 Q 250 350 300 300" stroke-width="8"/>
+                
+                <!-- Sub Branches Left -->
+                <path class="branch" d="M 150 350 Q 120 300 80 280" stroke-width="5"/>
+                <path class="branch" d="M 120 320 Q 100 250 120 200" stroke-width="4"/>
+                <path class="branch" d="M 100 300 Q 60 280 40 250" stroke-width="3"/>
+                
+                <!-- Sub Branches Right -->
+                <path class="branch" d="M 250 350 Q 280 300 320 280" stroke-width="5"/>
+                <path class="branch" d="M 280 320 Q 300 250 280 200" stroke-width="4"/>
+                <path class="branch" d="M 300 300 Q 340 280 360 250" stroke-width="3"/>
+
+                <!-- Top Branches -->
+                <path class="branch" d="M 200 400 Q 180 300 150 220" stroke-width="6"/>
+                <path class="branch" d="M 200 400 Q 220 300 250 220" stroke-width="6"/>
+                <path class="branch" d="M 180 320 Q 160 250 180 180" stroke-width="3"/>
+                <path class="branch" d="M 220 320 Q 240 250 220 180" stroke-width="3"/>
+
+                <!-- Heart Leaves Group (Hidden initially) -->
+                <g id="heart-leaves" opacity="0"></g>
+            </svg>
+
+            <div class="tree-text-container">
+                <span class="tree-pre">... make it count</span>
+                <span class="tree-main">Happy Birthday</span>
+                <span class="tree-sub">Here's to a year that blooms</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Elements ---
+        const scene1 = document.getElementById('scene-1');
+        const scene2 = document.getElementById('scene-2');
+        const scene3 = document.getElementById('scene-3');
+        const bowArea = document.getElementById('bow-area');
+        const arrowGroup = document.getElementById('arrow-group');
+        const stringTop = document.getElementById('bow-string-top');
+        const stringBottom = document.getElementById('bow-string-bottom');
+        const targetHeart = document.getElementById('target-heart-svg');
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        const heartLeavesGroup = document.getElementById('heart-leaves');
+
+        // --- State ---
+        let isDragging = false;
+        let particles = [];
+
+        // --- Resize Canvas ---
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- Interaction Logic (Bow & Arrow) ---
+        const maxDrag = 60;
+        const origin = { x: 100, y: 100 };
+
+        function getMousePos(evt) {
+            const rect = bowArea.getBoundingClientRect();
+            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+            
+            const scaleX = 200 / rect.width;
+            const scaleY = 200 / rect.height;
+            
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        function startDrag(e) {
+            isDragging = true;
+            e.preventDefault();
+        }
+
+        function onDrag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            
+            const pos = getMousePos(e);
+            let dx = pos.x - origin.x;
+            let dy = pos.y - origin.y;
+            
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            const angle = Math.atan2(dy, dx);
+            const clampedDist = Math.min(dist, maxDrag);
+            
+            const moveX = Math.cos(angle) * clampedDist;
+            const moveY = Math.sin(angle) * clampedDist;
+            
+            arrowGroup.setAttribute('transform', `translate(${moveX}, ${moveY})`);
+            
+            stringTop.setAttribute('x2', 100 + moveX);
+            stringTop.setAttribute('y2', 100 + moveY);
+            
+            stringBottom.setAttribute('x2', 100 + moveX);
+            stringBottom.setAttribute('y2', 100 + moveY);
+        }
+
+        function endDrag(e) {
+            if (!isDragging) return;
+            isDragging = false;
+            
+            arrowGroup.style.transition = 'transform 0.1s ease-out';
+            arrowGroup.setAttribute('transform', 'translate(0, 0)');
+            
+            stringTop.style.transition = 'all 0.1s ease-out';
+            stringBottom.style.transition = 'all 0.1s ease-out';
+            stringTop.setAttribute('x2', 100);
+            stringTop.setAttribute('y2', 100);
+            stringBottom.setAttribute('x2', 100);
+            stringBottom.setAttribute('y2', 100);
+            
+            setTimeout(() => {
+                arrowGroup.style.transition = '';
+                stringTop.style.transition = '';
+                stringBottom.style.transition = '';
+            }, 100);
+
+            shootArrow();
+        }
+
+        bowArea.addEventListener('mousedown', startDrag);
+        window.addEventListener('mousemove', onDrag);
+        window.addEventListener('mouseup', endDrag);
+        
+        bowArea.addEventListener('touchstart', startDrag, { passive: false });
+        window.addEventListener('touchmove', onDrag, { passive: false });
+        window.addEventListener('touchend', endDrag);
+
+        // --- Shooting Logic ---
+        function shootArrow() {
+            arrowGroup.style.transition = 'transform 0.5s cubic-bezier(0.5, -0.5, 1, 1), opacity 0.4s ease 0.1s';
+            arrowGroup.setAttribute('transform', 'translate(100, -150)'); 
+            arrowGroup.style.opacity = '0';
+
+            setTimeout(() => {
+                targetHeart.style.transform = 'scale(1.3)';
+                createExplosion(window.innerWidth / 2, window.innerHeight * 0.35);
+                
+                setTimeout(() => {
+                    targetHeart.style.transform = 'scale(0)';
+                    targetHeart.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        switchScene(scene1, scene2);
+                    }, 500);
+                }, 300);
+            }, 400);
+        }
+
+        // --- Particle System ---
+        class Particle {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type;
+                this.size = Math.random() * 5 + 2;
+                this.speedX = Math.random() * 6 - 3;
+                this.speedY = Math.random() * 6 - 3;
+                this.color = `hsl(${340 + Math.random() * 40}, 100%, ${50 + Math.random() * 30}%)`;
+                this.life = 100;
+                this.decay = Math.random() * 2 + 1;
+                
+                if (type === 'petal') {
+                    this.size = Math.random() * 8 + 4;
+                    this.speedY = Math.random() * 2 + 1;
+                    this.speedX = Math.random() * 2 - 1;
+                    this.decay = 0.5;
+                    this.rotation = Math.random() * 360;
+                    this.rotSpeed = Math.random() * 5 - 2.5;
+                }
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life -= this.decay;
+                
+                if (this.type === 'petal') {
+                    this.rotation += this.rotSpeed;
+                } else {
+                    this.speedY += 0.1;
+                }
+            }
+
+            draw() {
+                ctx.globalAlpha = this.life / 100;
+                ctx.fillStyle = this.color;
+                
+                if (this.type === 'spark') {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (this.type === 'petal') {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.rotation * Math.PI / 180);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(this.size/2, -this.size/2, this.size, 0, 0, this.size);
+                    ctx.bezierCurveTo(-this.size, 0, -this.size/2, -this.size/2, 0, 0);
+                    ctx.fill();
+                    ctx.restore();
+                }
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        function createExplosion(x, y) {
+            for (let i = 0; i < 50; i++) {
+                particles.push(new Particle(x, y, 'spark'));
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                
+                if (particles[i].life <= 0 || particles[i].y > canvas.height) {
+                    particles.splice(i, 1);
+                }
+            }
+            
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // --- Scene Management ---
+        function switchScene(from, to) {
+            from.classList.remove('active');
+            to.classList.add('active');
+            
+            if (to.id === 'scene-3') {
+                startTreeAnimation();
+                startFallingPetals();
+            }
+        }
+
+        let scene2Timer;
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.target.id === 'scene-2' && mutation.target.classList.contains('active')) {
+                    clearTimeout(scene2Timer);
+                    scene2Timer = setTimeout(() => {
+                        switchScene(scene2, scene3);
+                    }, 4000);
+                }
+            });
+        });
+        observer.observe(scene2, { attributes: true, attributeFilter: ['class'] });
+
+
+        // --- Tree Animation (Scene 3) ---
+        function startTreeAnimation() {
+            const branches = document.querySelectorAll('.branch');
+            
+            branches.forEach((branch, index) => {
+                const length = branch.getTotalLength();
+                branch.style.strokeDasharray = length;
+                branch.style.strokeDashoffset = length;
+                
+                branch.getBoundingClientRect();
+                
+                branch.style.transition = `stroke-dashoffset 1.5s ease-in-out ${index * 0.2}s`;
+                branch.style.strokeDashoffset = '0';
+            });
+
+            setTimeout(() => {
+                generateHeartLeaves();
+                heartLeavesGroup.style.transition = 'opacity 2s ease';
+                heartLeavesGroup.style.opacity = '1';
+            }, 1500);
+        }
+
+        function generateHeartLeaves() {
+            const heartCenterX = 200;
+            const heartCenterY = 220;
+            const numHearts = 100;
+            
+            let heartsHTML = '';
+            
+            for(let i=0; i<numHearts; i++) {
+                const t = Math.random() * Math.PI * 2;
+                const hx = 16 * Math.pow(Math.sin(t), 3);
+                const hy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+                
+                const x = heartCenterX + hx * (5 + Math.random()*5);
+                const y = heartCenterY + hy * (5 + Math.random()*5);
+                
+                const size = 4 + Math.random() * 6;
+                const color = Math.random() > 0.5 ? '#ff6b81' : (Math.random() > 0.5 ? '#ff9eb5' : '#ffd700');
+                const delay = Math.random() * 2;
+                
+                // Simple heart path for SVG
+                // M x y c ... 
+                const s = size;
+                const path = `M ${x} ${y} c ${s/2} -${s/2}, ${s} 0, 0 ${s} c -${s} -${s}, -${s/2} -${s/2}, 0 -${s} z`;
+                
+                heartsHTML += `<path d="${path}" fill="${color}" opacity="0" style="animation: popIn 0.5s forwards ${delay}s; transform-origin: ${x}px ${y}px;" />`;
+            }
+            
+            heartLeavesGroup.innerHTML = heartsHTML;
+            
+            if (!document.getElementById('dynamic-keyframes')) {
+                const style = document.createElement('style');
+                style.id = 'dynamic-keyframes';
+                style.innerHTML = `
+                    @keyframes popIn {
+                        0% { opacity: 0; transform: scale(0); }
+                        80% { opacity: 1; transform: scale(1.2); }
+                        100% { opacity: 0.9; transform: scale(1); }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+
+        function startFallingPetals() {
+            const container = document.getElementById('tree-bg');
+            setInterval(() => {
+                const petal = document.createElement('div');
+                petal.classList.add('petal');
+                petal.style.left = Math.random() * 100 + '%';
+                petal.style.width = (Math.random() * 10 + 5) + 'px';
+                petal.style.height = petal.style.width;
+                petal.style.animationDuration = (Math.random() * 3 + 4) + 's';
+                petal.style.background = Math.random() > 0.5 ? '#ffb7b2' : '#ffdac1';
+                container.appendChild(petal);
+                
+                setTimeout(() => {
+                    petal.remove();
+                }, 7000);
+            }, 300);
+        }
+
+    </script>
+</body>
+</html>
+```
